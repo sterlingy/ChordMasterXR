@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chord Master XR Manual</title>
+<meta name="description" content="How to use Chord Master XR: practice modes, songs, Chord Defense, connecting a keyboard and settings.">
+<style>
+  :root {
+    --bg: #15161b; --panel: #20222a; --text: #ececf1; --muted: #9ea3b3;
+    --accent: #5c9eff; --good: #59d980; --bad: #f26161; --line: #2f323c;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f7f6f2; --panel: #ffffff; --text: #1b1c21; --muted: #5d6170;
+      --accent: #2463c9; --good: #1f9e4a; --bad: #d02c2c; --line: #e2e0d8;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #f7f6f2; --panel: #ffffff; --text: #1b1c21; --muted: #5d6170;
+    --accent: #2463c9; --good: #1f9e4a; --bad: #d02c2c; --line: #e2e0d8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header, main, footer { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+  header { padding-top: 40px; padding-bottom: 8px; }
+  h1 { color: var(--accent); font-size: 2.1rem; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 20px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  nav a {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 6px 12px; color: var(--text); text-decoration: none; font-size: 0.95rem;
+  }
+  nav a:hover { border-color: var(--accent); }
+  section {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 4px 24px 16px; margin: 20px 0;
+  }
+  h2 { font-size: 1.45rem; margin: 20px 0 8px; }
+  h3 { font-size: 1.1rem; margin: 18px 0 4px; color: var(--accent); }
+  a { color: var(--accent); }
+  ul, ol { padding-left: 1.3em; }
+  li { margin: 4px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  kbd {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 4px;
+    padding: 0 6px; font: 0.9em ui-monospace, Consolas, monospace;
+  }
+  .ok { color: var(--good); font-weight: 700; }
+  .no { color: var(--bad); font-weight: 700; }
+  .tip { color: var(--muted); font-size: 0.95rem; }
+  .table-wrap { overflow-x: auto; }
+  footer { color: var(--muted); font-size: 0.9rem; padding-bottom: 40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Chord Master XR</h1>
+  <p class="lede">Chord training for keyboard players: the app shows a chord and you play it or name it. It runs on Windows, in a web browser, and in passthrough XR on Android XR headsets (Samsung Galaxy XR, Xreal Aura).</p>
+  <nav>
+    <a href="#start">Getting started</a>
+    <a href="#play">Play the chord</a>
+    <a href="#name">Name It</a>
+    <a href="#song">Song</a>
+    <a href="#defense">Chord Defense</a>
+    <a href="#chords">Exercises &amp; chords</a>
+    <a href="#keyboard">Connecting a keyboard</a>
+    <a href="#xr">In the headset</a>
+    <a href="#settings">Settings</a>
+  </nav>
+</header>
+
+<main>
+<section id="start">
+  <h2>Getting started</h2>
+  <ol>
+    <li>Connect a MIDI keyboard (see <a href="#keyboard">Connecting a keyboard</a>), or use the on-screen keyboard or your computer keyboard.</li>
+    <li>Pick a mode from the <b>Mode</b> dropdown at the top left: Play the chord, Name It, Song or Chord Defense.</li>
+    <li>Pick an <b>Exercise</b> and press <b>Chords…</b> to choose which chords you practise.</li>
+  </ol>
+  <p>The top bar shows your score on the left and the MIDI status on the right. The version (for example <i>v0.2.0 · build 2</i>) is next to the title, so you can tell which build you're running.</p>
+  <p>On the right, <b>Show</b> toggles the chord name, its notes and highlighted keys. <b>Sound</b> has <b>Hear</b> (play each new chord) and <b>Say</b> (speak its name). <b>Pause</b> lets you play freely without being checked; <b>Skip</b> moves on (it counts as a miss).</p>
+</section>
+
+<section id="play">
+  <h2>Play the chord</h2>
+  <p>A chord is shown on the staff; play it.</p>
+  <ul>
+    <li><span class="ok">✓ Right:</span> a green check appears under the staff.</li>
+    <li><span class="no">✗ Wrong:</span> a red X appears, with the right chord's name and keys.</li>
+  </ul>
+  <p>The result stays up as long as you hold the keys down. Let go, and the next chord comes half a second later. The pause can be changed in Settings → Rules.</p>
+  <h3>What counts</h3>
+  <ul>
+    <li>Rolled chords count; you don't have to hit all the notes together.</li>
+    <li>Any note that isn't in the chord is a miss.</li>
+    <li>Any inversion is fine, unless <b>Strict inversions</b> is on (Settings → Rules); then only the inversion asked for counts.</li>
+    <li><b>Octave mode</b>: the root must be in the given octave (C4 = middle C).</li>
+    <li>The sustain pedal is ignored: a note counts only while its key is down.</li>
+  </ul>
+</section>
+
+<section id="name">
+  <h2>Name It</h2>
+  <p>A chord is written on the staff; pick its name from the cards, or play it on the keyboard (any inversion or octave picks that card). The wrong cards are plausible (same root, shared notes) but never a chord that sounds identical.</p>
+  <ul>
+    <li><span class="ok">✓ Right:</span> the card turns green and the name appears over the staff.</li>
+    <li><span class="no">✗ Wrong:</span> the right card turns green and the name appears over the staff.</li>
+  </ul>
+  <p>If you played the answer, it stays up until you let go of the keys, then the next chord comes half a second later. If you clicked a card, the result shows for 2 seconds (right) or 5 seconds (wrong).</p>
+  <p>Turn on <b>Inversions</b> (under the Mode dropdown) to see chords written in inversions as well as root position.</p>
+</section>
+
+<section id="song">
+  <h2>Song (play along)</h2>
+  <p>Pick a song in the bar under the staff and press <b>Start</b>. Under the Mode dropdown you'll see <b>Chords in this song</b> (each chord once) and the <b>Song flow</b> switch:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Flow</th><th>What happens</th></tr>
+    <tr><td><b>Timed</b></td><td>After a one-bar count-in the chords change in time. Play each chord when it changes; each one is graded on timing.</td></tr>
+    <tr><td><b>Wait for me</b></td><td>No timing. Each chord stays until you play it, then the next one comes.</td></tr>
+    <tr><td><b>Play along</b></td><td>No timing and no waiting. The song plays through on its own, and nothing is scored.</td></tr>
+  </table></div>
+  <p><b>Grand staff</b> always draws the treble and bass staves, so the staff doesn't change from chord to chord (everything is drawn a little smaller).</p>
+  <h3>Timed grades</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Grade</th><th>Timing</th></tr>
+    <tr><td>Perfect</td><td>within 60 ms</td></tr>
+    <tr><td>Great</td><td>within 120 ms</td></tr>
+    <tr><td>Good</td><td>within 200 ms</td></tr>
+    <tr><td>OK</td><td>anywhere in the chord's window</td></tr>
+    <tr><td>Miss</td><td>not played</td></tr>
+  </table></div>
+  <p>The results screen shows your rank, grade counts, average timing error and whether you tend to rush or drag.</p>
+  <h3>Song bar</h3>
+  <ul>
+    <li><b>− / +</b> transposes the song; the key and key signature are shown.</li>
+    <li><b>BPM</b> starts at the song's own tempo and is remembered per song; <b>Original</b> resets it.</li>
+    <li><b>Metronome</b> clicks the beat; <b>Play chords</b> plays each chord as backing.</li>
+  </ul>
+</section>
+
+<section id="defense">
+  <h2>Chord Defense (game)</h2>
+  <p>Chords fly at your octave stations. Destroy each one by playing it with its <b>lowest note in the octave of the station it attacks</b>.</p>
+  <ul>
+    <li>With <b>Inversions</b> on, each pin shows the inversion to play (1, 2, 3; no number means root position), and its colour matches. The right inversion scores full points; another scores half.</li>
+    <li><b>Use my chord pool</b> attacks with your own chords instead of each sector's.</li>
+    <li>Waves get faster and bring new chord families, lane-jumping ships, dive-bombers, missiles and a progression boss every 5th wave.</li>
+    <li>Scores go to a local leaderboard per keyboard size, and to a global one if a server is set in Settings → Progress.</li>
+  </ul>
+  <p class="tip">In the headset the game plays out on your real keyboard once it's calibrated.</p>
+</section>
+
+<section id="chords">
+  <h2>Exercises and chords</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Exercise</th><th>What it does</th></tr>
+    <tr><td>Smart practice</td><td>Draws from your chord pool, favouring chords you miss or play slowly, and introducing ones you haven't played yet.</td></tr>
+    <tr><td>Random from pool</td><td>Every pool chord equally likely.</td></tr>
+    <tr><td>ii–V–I in all keys</td><td>m7 → 7 → maj7 around the circle of fourths.</td></tr>
+    <tr><td>Circle of fourths</td><td>Each pool quality, roots C → F → B♭ → …</td></tr>
+    <tr><td>Inversion ladder</td><td>Each pool chord in every inversion (strict).</td></tr>
+    <tr><td>Diatonic in key</td><td>The pool's key in scale order (I, ii, iii …).</td></tr>
+    <tr><td>Voice leading</td><td>ii–V–I in all keys, using the inversion that moves your hand least.</td></tr>
+  </table></div>
+  <p><b>Chords…</b> picks the pool: presets, any chord types × roots, the chords of a key (triads and/or sevenths), or a typed list such as <kbd>Cmaj7 Dm7 G7</kbd>. The <b>Octaves</b> switches stop chords being placed in octaves you don't want.</p>
+</section>
+
+<section id="keyboard">
+  <h2>Connecting a keyboard</h2>
+  <h3>USB MIDI on a computer</h3>
+  <p>Plug it in; it's picked up automatically, and the top bar shows its name. Settings → Input lists connected devices, shows the last MIDI message and has a channel filter.</p>
+  <h3>In a web browser</h3>
+  <p>Use Chrome or Edge, and allow MIDI access when the browser asks. If the keyboard was plugged in after the page loaded, press <b>Rescan</b> in Settings → Input.</p>
+  <h3>On the headset</h3>
+  <ul>
+    <li><b>Bluetooth:</b> pair the keyboard with the headset, then Settings → Input → <b>Connect Bluetooth MIDI keyboard</b>.</li>
+    <li><b>USB:</b> plug the keyboard straight into the headset or compute puck (the headset must be the USB host, not a charger or powered hub).</li>
+    <li><b>Wi-Fi relay:</b> with the keyboard on a computer, run the app on both, same Wi-Fi network. On the computer turn on Settings → Input → <b>Send this device's MIDI over Wi-Fi</b>; the headset receives by default.</li>
+  </ul>
+  <h3>No MIDI keyboard</h3>
+  <p>Click or tap the on-screen keys, or turn on <b>Play notes with the computer keyboard</b>: <kbd>A S D F G H J K L ;</kbd> are white keys from middle C, <kbd>W E T Y U O P</kbd> are black keys, and <kbd>Z</kbd> / <kbd>X</kbd> shift the octave.</p>
+  <h3>Keyboard range</h3>
+  <p>Settings → Input → <b>Detect</b>, then press your lowest and highest keys (or pick a key-count preset). Chords that don't fit are never asked for.</p>
+</section>
+
+<section id="xr">
+  <h2>In the headset</h2>
+  <ul>
+    <li>Touch buttons with your index fingertip, or point and pinch.</li>
+    <li>Pinch the bar under the panel to move it, or a corner ball to resize it.</li>
+    <li>In Name It the answers float in front of you; <b>Reset answers</b> puts them back.</li>
+    <li>In the browser on a headset, press <b>Enter AR</b>.</li>
+  </ul>
+</section>
+
+<section id="settings">
+  <h2>Settings</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Tab</th><th>What's there</th></tr>
+    <tr><td>Input</td><td>Answer method, MIDI channel, devices and Rescan, Bluetooth, keyboard range, Wi-Fi relay, computer-keyboard piano.</td></tr>
+    <tr><td>Display</td><td>Chord notes, highlighted keys, staff on/off, clef (auto / treble / bass / grand), key signature or accidentals, number of Name It choices.</td></tr>
+    <tr><td>Rules</td><td>Strict inversions, varied inversions, octave mode, the pause after you let go of the keys (0.5 s), and for clicked answers the pause if right (2 s) and how long the answer shows if wrong (5 s).</td></tr>
+    <tr><td>Sound</td><td>Play the chord when it appears or after a right answer, sound the notes you play, volume, spoken chord names.</td></tr>
+    <tr><td>Progress</td><td>Your weakest chords; reset statistics or settings.</td></tr>
+  </table></div>
+  <p class="tip">Settings and statistics are saved on each device separately.</p>
+</section>
+</main>
+
+<footer>
+  <p>Chord Master XR · <a href="./">Open the web app</a></p>
+</footer>
+</body>
+</html>
