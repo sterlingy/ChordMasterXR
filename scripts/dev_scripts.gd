@@ -202,7 +202,7 @@ static func run(script_name: String, screen: PracticeScreen) -> void:
 			for m in s.prompt.voicing():
 				Midi.inject_note_on(m)
 			var first := s.prompt
-			await tree.create_timer(float(Settings.get_value("advance_delay")) + 1.0).timeout
+			await tree.create_timer(float(Settings.get_value("result_show_s")) + 1.0).timeout
 			print("DEV still held: same prompt=", s.prompt == first, " state=", s.state)
 			for m in first.voicing():
 				Midi.inject_note_off(m)
@@ -221,6 +221,25 @@ static func run(script_name: String, screen: PracticeScreen) -> void:
 		"name":
 			Settings.set_value("practice_mode", "name")
 			s.start()
+		"name_correct", "name_wrong", "name_advance":
+			# Answer Name It right or wrong; the screenshot shows the mark.
+			# name_advance checks a wrong answer moves on after "wrong_show_s" (5 s).
+			Settings.set_value("practice_mode", "name")
+			s.start()
+			var pick: Theory.Chord = s.prompt.chord
+			if script_name != "name_correct":
+				for c in s.choices:
+					if not c.equals(s.prompt.chord):
+						pick = c
+						break
+			var shown := s.prompt
+			s.answer_choice(pick)
+			await tree.create_timer(0.4).timeout
+			if script_name == "name_advance":
+				await tree.create_timer(PracticeSession.result_delay(false) - 0.6).timeout
+				print("DEV at %.1fs: moved on=" % (PracticeSession.result_delay(false) - 0.2), s.prompt != shown, " mark=", screen._staff.mark)
+				await tree.create_timer(0.5).timeout
+				print("DEV at %.1fs: moved on=" % (PracticeSession.result_delay(false) + 0.3), s.prompt != shown, " mark=", screen._staff.mark)
 		"select":
 			Settings.set_value("input_mode", "select")
 			Settings.set_value("practice_mode", "play")
@@ -255,6 +274,33 @@ static func run(script_name: String, screen: PracticeScreen) -> void:
 		"song_idle":
 			Settings.set_value("practice_mode", "song")
 			screen._apply_display_settings()
+		"song_wait":
+			# "Wait for me" + grand staff: play the first chord, check it moved on.
+			Settings.set_value("practice_mode", "song")
+			Settings.set_value("song_flow", "wait")
+			Settings.set_value("song_grand_staff", true)
+			screen._apply_display_settings()
+			var ws := screen._current_song()
+			screen._song.start(ws, screen._bpm_for(ws))
+			await tree.create_timer(1.5).timeout
+			print("DEV wait: index before=", screen._song._wait_index)
+			var first: Theory.Chord = screen._song.engine.targets[0]["chord"]
+			var rm := ChordPrompt.place_root(first, 0, 48, 72)
+			for m in first.voicing(rm, 0):
+				Midi.inject_note_on(m)
+			await tree.create_timer(0.3).timeout
+			for m in first.voicing(rm, 0):
+				Midi.inject_note_off(m)
+			print("DEV wait: index after=", screen._song._wait_index)
+			await tree.create_timer(1.5).timeout
+			print("DEV wait: still there=", screen._song._wait_index)
+		"name_inv":
+			Settings.set_value("practice_mode", "name")
+			Settings.set_value("name_inversions", true)
+			screen._apply_display_settings()
+			s.start()
+			while s.prompt.inversion == 0:
+				s.next()
 		"song_mid", "song_sim":
 			Settings.set_value("practice_mode", "song")
 			Settings.set_value("show_keyboard_hint", true)

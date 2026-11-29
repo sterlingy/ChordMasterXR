@@ -4,7 +4,7 @@ How to pick up this project on a fresh Windows machine (for example the
 second studio PC) and where things stand. Feature docs are in
 [README.md](../README.md) and [chord_defense.md](chord_defense.md).
 
-_Last updated 2026-11-25 (commit after 575d76c)._
+_Last updated 2026-11-29 (v0.2.0 build 2)._
 
 ---
 
@@ -35,7 +35,7 @@ Without `git lfs pull` the editor fails to load the addons.
 |---|---|---|
 | Godot | **4.7.2 stable**, console exe (`Godot_v4.7.2-stable_win64_console.exe`) | everything |
 | Export templates | 4.7.2 (Editor → Manage Export Templates) | any export |
-| Android SDK + JDK 21 | Editor Settings → Export → Android | Android XR export (Gradle build) |
+| Android SDK (Platform 36, Build-Tools 36.1.0) + JDK 17 or newer | Editor Settings → Export → Android. On MUSIC-MACHINE: `C:\Android\sdk` and `C:\Android\jdk-17` (also `ANDROID_HOME` / `JAVA_HOME`) | Android XR export (Gradle build) |
 | Android build template | Project → Install Android Build Template (creates `android/build/`, not in git) | Android XR export |
 | adb | Android platform-tools | headsets |
 | Node 23+ | optional | reading a headset browser's console (section 6) |
@@ -90,11 +90,17 @@ godot --headless --path . --export-debug "Android XR" build/android/ChordMasterX
 Live at **https://sterlingy.github.io/ChordMasterXR/**, served from the
 `gh-pages` branch of the `github` remote (no CI, published from a PC):
 
-1. Bump `BUILD` in `scripts/xr/web_xr.gd` (shown beside the Enter AR button).
+1. Bump `BUILD` (and `NAME` for a release) in `scripts/core/app_version.gd`;
+   it's shown next to the title on every platform and beside Enter AR. Keep
+   the Android preset's version/code and version/name in step.
 2. Export the **Web** preset to `build/web`.
 3. Copy `build/web/*` (without `*.import` files) into a scratch git repo,
-   add an empty `.nojekyll` and `tools/web/index.service.worker.js`
-   (a clean-up worker that removes the old PWA cache).
+   add an empty `.nojekyll`, `tools/web/index.service.worker.js`
+   (a clean-up worker that removes the old PWA cache) and `web/manual.html`
+   (the user manual the app's **Manual** button opens). Then run
+   `sh tools/web/version_files.sh <that folder> <BUILD>`: it renames the game
+   files per build (`index-b3.pck` …) so browsers can't mix a cached older
+   game file into the new page (Pages lets them reuse files for 10 minutes).
 4. Commit there on branch `gh-pages` and
    `git push -f https://github.com/sterlingy/ChordMasterXR.git gh-pages:gh-pages`.
 5. Pages updates in about a minute; compare the md5 of the live
@@ -131,12 +137,16 @@ URL switches: `?xrdebug=1` (floating status readout in AR),
   `window.ShivooStereo.session` is null first).
 - A stale build can be cleared with `Network.clearBrowserCache` + `Page.reload`.
 
-## 7. Status (2026-11-25)
+## 7. Status (2026-11-29)
 
+- **v0.2.0 build 2** built for Windows (`build/windows`), Android XR
+  (`build/android`) and web (published to GitHub Pages with the manual).
+  Not yet installed on the headsets.
+- Open work is in [TODO.md](TODO.md).
 - Windows, Android XR (Galaxy XR, Xreal Aura) and web all work.
 - **Web AR 6** confirmed on the Aura: pinch to click and grab, Exit AR button
   on the panel, floating Name It answers, keyboard overlay and Chord Defense on
   the real keyboard after "Calibrate real keyboard" (web settings are stored
   in the browser, separate from the headset app).
 - A QR code to the web URL is planned for the labs site.
-- Release v0.1.0 on GitHub holds the Windows zip.
+- Release v0.1.0 on GitHub holds the older Windows zip.

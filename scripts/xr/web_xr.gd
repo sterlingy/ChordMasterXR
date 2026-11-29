@@ -35,8 +35,6 @@ const AXIS_NAMES: Array[StringName] = [&"touchpad_x", &"touchpad_y", &"thumbstic
 ## Godot's WebXR interface turns each joint by this to match its humanoid hand skeleton.
 const HUMANOID_JOINT := Basis(Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), Vector3(0.0, -1.0, 0.0))
 
-## Shown next to the Enter AR button, so a headset shows which build it runs.
-const BUILD := "web AR 6"
 
 static var instance: WebXRStereo
 
@@ -99,7 +97,7 @@ func _ready() -> void:
 	_stereo.install()
 	_read_test_switches()
 	_debug = not str(_stereo.param("xrdebug")).is_empty()
-	print("WebXR: ", BUILD)
+	print("WebXR: ", AppVersion.text())
 	_build_button()
 	_show_button_when_known()
 
@@ -132,7 +130,7 @@ func _build_button() -> void:
 	_button.pressed.connect(enter)
 	_button_layer.add_child(_button)
 	_build_label = Label.new()
-	_build_label.text = BUILD
+	_build_label.text = AppVersion.text()
 	_build_label.add_theme_font_size_override("font_size", 12)
 	_build_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
 	_build_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 4)
@@ -231,7 +229,7 @@ func _update_debug(frame: Dictionary) -> void:
 			input["hand"], input["profile"], input.get("isHand", false), input.get("pinch", 0.0),
 			input.get("select", false), input.get("squeeze", false), (input["buttons"] as Array).size()]
 	_debug_label.text = "%s  %s  %s\nscene %s  origin %s\nviews %d  eyes %s\nhead %s\ncamera %s\nhands %s  joints %s  frames %d" % [
-		BUILD, str(_stereo.sessionMode), str(_stereo.referenceSpaceType),
+		AppVersion.text(), str(_stereo.sessionMode), str(_stereo.referenceSpaceType),
 		scene.name if scene else "none", "yes" if origin != null and is_instance_valid(origin) else "no",
 		(frame["views"] as Array).size(), str(_eyes.map(func(e): return e.size)),
 		_head_pose.origin.snapped(Vector3.ONE * 0.01),

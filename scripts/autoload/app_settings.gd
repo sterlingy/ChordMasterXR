@@ -39,7 +39,8 @@ const DEFAULTS := {
 	"octave_mode": false,
 	"target_octave": 4,            # -1 = random octave
 	"disabled_octaves": [],        # octaves the app won't put chords in (by their lowest note)
-	"advance_delay": 0.6,          # seconds after a correct answer
+	"result_show_s": 2.0,          # after a right answer: seconds before the next chord
+	"wrong_show_s": 5.0,           # after a wrong answer: seconds the right answer shows before the next chord
 	# Exercise
 	"exercise_type": "smart",
 	"practice_mode": "play",       # "play" | "name" | "song"
@@ -53,6 +54,9 @@ const DEFAULTS := {
 	# Chord Defense (game)
 	"player_name": "Player",       # shown on the leaderboards
 	"defense_use_pool": false,     # attack with my chord pool instead of the sectors' chords
+	"name_inversions": false,      # Name It: show chords in random inversions too
+	"song_flow": "timed",          # Song: "timed" (scored) | "wait" (waits for each chord) | "free" (plays through)
+	"song_grand_staff": false,     # Song: always draw the grand staff
 	"defense_inversions": true,    # attackers ask for an inversion (off: root position, any counts)
 	"leaderboard_url": "",         # global leaderboard endpoint ("" = local only)
 	"name_choices": 4,             # 3..5
@@ -62,6 +66,7 @@ const DEFAULTS := {
 	"xr_kb_opacity": 0.5,          # overlay key opacity (highlights stay strong)
 	"xr_kb_lift_mm": 0.0,          # nudge the overlay up/down
 	"xr_kb_adjust": false,         # show the overlay's drag handles
+	"xr_kb_autofit": true,         # refine the overlay from the keys you press (hand tracking + MIDI)
 	"xr_kb_step": "normal",        # nudge step: "fine" | "normal" | "coarse"
 	"xr_keyboard_cal_base": null,  # calibration before any adjustments
 	"xr_panel_scale": 1.0,
@@ -141,6 +146,7 @@ func apply_to_engine(e: ExerciseEngine) -> void:
 	e.range_high = get_value("range_high")
 	e.strict_inversion = get_value("strict_inversion")
 	e.random_inversions = get_value("random_inversions")
+	e.show_inversions = get_value("practice_mode") == "name" and bool(get_value("name_inversions"))
 	e.octave_mode = get_value("octave_mode")
 	e.target_octave = get_value("target_octave")
 	e.disabled_octaves = (get_value("disabled_octaves") as Array).duplicate()

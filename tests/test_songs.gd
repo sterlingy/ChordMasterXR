@@ -164,3 +164,23 @@ func test_every_song_every_key_spells_cleanly() -> void:
 				# Chord tones should never need more than a double accidental.
 				for tone in c.tones():
 					assert_true(absi(tone.alter) <= 2)
+
+
+func test_unique_chords_in_first_appearance_order() -> void:
+	var names := []
+	for c in _song(["C G", "Am F", "C G", "F"]).unique_chords():
+		names.append(c.symbol())
+	assert_eq(names, ["C", "G", "Am", "F"])
+
+
+func test_wait_flow_matches_without_timing() -> void:
+	var e := SongEngine.new()
+	e.setup(_song(["C", "G"]))
+	# No clock: a match is just the right chord after a key press.
+	assert_false(e.matches_now(0, [60, 64, 67]), "needs a key press first")
+	e.note_struck()
+	assert_false(e.matches_now(0, [55, 59, 62]), "G isn't C")
+	assert_true(e.matches_now(0, [60, 64, 67]))
+	assert_false(e.matches_now(1, [55, 59, 62]), "next chord needs a new press")
+	e.note_struck()
+	assert_true(e.matches_now(1, [55, 59, 62]))

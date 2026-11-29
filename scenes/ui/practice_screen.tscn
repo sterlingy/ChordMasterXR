@@ -59,6 +59,13 @@ theme_override_font_sizes/font_size = 24
 theme_override_colors/font_color = Color(0.36, 0.62, 1, 1)
 text = "Chord Master XR"
 
+[node name="VersionLabel" type="Label" parent="Margin/Column/TopBar" unique_id=1896291753]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.62, 0.64, 0.7, 1)
+
 [node name="Spacer" type="Control" parent="Margin/Column/TopBar" unique_id=2115007010]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -80,7 +87,9 @@ layout_mode = 2
 [node name="MidiLabel" type="Label" parent="Margin/Column/StatusBar" unique_id=944011065]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 1
+horizontal_alignment = 2
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.62, 0.64, 0.7, 1)
 
@@ -120,6 +129,11 @@ popup/item_2/text = "Song (play along)"
 popup/item_2/id = 2
 popup/item_3/text = "Chord Defense (game)"
 popup/item_3/id = 3
+
+[node name="ModeOptions" type="VBoxContainer" parent="Margin/Column/Middle/NavCard/NavBox" unique_id=1065075157]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
 
 [node name="ExerciseHeading" type="Label" parent="Margin/Column/Middle/NavCard/NavBox" unique_id=1700000104]
 unique_name_in_owner = true
@@ -380,6 +394,14 @@ metadata/setting = "voice_callout"
 [node name="StripSpacer" type="Control" parent="Margin/Column/Middle/PromptCard/PromptButtons" unique_id=1700000106]
 layout_mode = 2
 size_flags_vertical = 3
+
+[node name="ManualButton" type="Button" parent="Margin/Column/Middle/PromptCard/PromptButtons" unique_id=662863637]
+custom_minimum_size = Vector2(162, 52)
+theme_override_font_sizes/font_size = 19
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Open the user manual in your browser"
+text = "Manual ↗"
 
 [node name="SettingsButton" type="Button" parent="Margin/Column/Middle/PromptCard/PromptButtons" unique_id=579554983]
 custom_minimum_size = Vector2(162, 52)

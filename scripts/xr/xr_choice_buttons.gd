@@ -162,10 +162,14 @@ func _on_pressed(b: XRChoiceButton) -> void:
 
 
 func _on_feedback(chord: Theory.Chord, ok: bool) -> void:
+	var right: Theory.Chord = session.prompt.chord if session and session.prompt else chord
 	for b in buttons:
 		if b.chord.equals(chord):
 			b.show_result(ok)
-		elif ok:
+		elif not ok and b.chord.equals(right):
+			# Wrong pick: show which one it was.
+			b.show_result(true)
+		else:
 			b.set_enabled(false)
 			b.fade_to(0.35)
 

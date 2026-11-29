@@ -42,6 +42,8 @@ var range_low := 48          # C3
 var range_high := 84         # C6
 var strict_inversion := false
 var random_inversions := false   # in strict mode, ask for random inversions
+## Name It: write chords in random inversions (naming doesn't depend on them).
+var show_inversions := false
 var octave_mode := false
 var target_octave := 4           # -1 = random octave within range
 ## Octaves chords may not start in (their lowest note); [] = all allowed.
@@ -117,7 +119,7 @@ func _next_from_pool(adaptive: bool) -> ChordPrompt:
 	else:
 		pick = candidates[rng.randi() % candidates.size()]
 	var inv := 0
-	if strict_inversion and random_inversions:
+	if (strict_inversion and random_inversions) or show_inversions:
 		inv = rng.randi() % pick["chord"].size()
 	return _make_prompt(pick["chord"], inv, pick.get("context", ""), pick.get("key_tonic", ""), pick.get("key_scale", "major"))
 

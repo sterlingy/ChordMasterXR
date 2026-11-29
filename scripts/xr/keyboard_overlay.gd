@@ -2,9 +2,12 @@ class_name XRKeyboardOverlay
 extends Node3D
 ## A virtual keyboard laid over your REAL keyboard in passthrough.
 ##
-## Calibration: touch the middle of your lowest key, near its front edge,
-## with either index fingertip and hold still; a ring at the fingertip
-## fills as it captures. Then the highest key. KeyboardLayout turns the two
+## Calibration: press your lowest white key near its front edge with an
+## index finger (the note from MIDI tells us which key it was), then your
+## highest; any two white keys an octave or more apart work. Or touch each
+## key and hold still; a ring at the fingertip fills as it captures.
+## Self-correction (Settings "xr_kb_autofit"): while you play, each key
+## press hand tracking sees refines the fit (KeyboardFit). KeyboardLayout turns the two
 ## points (and the Settings keyboard range) into a key-by-key overlay:
 ## translucent white and black keys sitting on the real ones. Keys light up
 ## exactly as on the on-screen keyboard: the chord to play (green), keys
@@ -37,6 +40,12 @@ var origin: XROrigin3D          # hand-tracker joints are relative to this
 var calibrating := 0            # 0 = off, 1 = waiting for low key, 2 = high key
 
 var layout := KeyboardLayout.new()
+var fitter := KeyboardFit.new()
+var _first_point := {}          # calibration: {p, midi} of the first key
+var _tip_history := {}          # hand -> [[time s, index tip]] while calibrating
+const FINGER_TIPS := [XRHandTracker.HAND_JOINT_THUMB_TIP, XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP,
+	XRHandTracker.HAND_JOINT_MIDDLE_FINGER_TIP, XRHandTracker.HAND_JOINT_RING_FINGER_TIP,
+	XRHandTracker.HAND_JOINT_PINKY_FINGER_TIP]
 var _calibrated := false
 var _keys := {}                 # midi -> MeshInstance3D
 var _mats := {}
@@ -53,6 +62,7 @@ var _handle_hot_mat: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("xr_keyboard_overlay")
+	Midi.note_on.connect(_on_note_on)
 	_ring = _make_ring()
 	add_child(_ring)
 	for i in 2:
@@ -149,10 +159,13 @@ func _make_ring() -> MeshInstance3D:
 func start_calibration() -> void:
 	calibrating = 1
 	_dwell.clear()
+	_first_point.clear()
+	_tip_history.clear()
+	fitter.clear()
 	_update_handles()
 	for mk in _markers:
 		mk.visible = false
-	calibration_status.emit("Touch the middle of your LOWEST key, near the front edge, and hold still…")
+	calibration_status.emit("Press your LOWEST white key near its front edge with an index finger (or touch it and hold still)…")
 
 
 func _fingertip(hand: String) -> Variant:
@@ -163,7 +176,83 @@ func _fingertip(hand: String) -> Variant:
 	return (origin.global_transform * tf).origin if origin else tf.origin
 
 
+## All tracked fingertips of both hands.
+func _all_tips() -> Array:
+	var out := []
+	for hand in HANDS:
+		var t := XRServer.get_tracker("/user/hand_tracker/" + hand) as XRHandTracker
+		if t == null or not t.has_tracking_data:
+			continue
+		for j in FINGER_TIPS:
+			var tf := t.get_hand_joint_transform(j)
+			out.append((origin.global_transform * tf).origin if origin else tf.origin)
+	return out
+
+
+## Calibration by playing: the index fingertip that just pressed a key is
+## the one that dropped the most in the last moment.
+func _pressing_tip() -> Variant:
+	var now := Time.get_ticks_msec() / 1000.0
+	var best: Variant = null
+	var best_drop := -INF
+	for hand in HANDS:
+		var tip = _fingertip(hand)
+		if tip == null:
+			continue
+		var top: float = tip.y
+		for e in _tip_history.get(hand, []):
+			if now - e[0] <= 0.35:
+				top = maxf(top, e[1].y)
+		var drop: float = top - tip.y
+		if drop > best_drop:
+			best_drop = drop
+			best = tip
+	return best
+
+
+func _on_note_on(pitch: int, _velocity: int) -> void:
+	if calibrating > 0:
+		_calibrate_press(pitch)
+		return
+	if not _calibrated or not bool(Settings.get_value("xr_kb_autofit")) or not _grabs.is_empty():
+		return
+	var tip = KeyboardFit.pick_tip(layout, _all_tips(), pitch)
+	if tip == null:
+		return
+	fitter.add(tip, pitch)
+	var r := fitter.fit(layout)
+	if r.is_empty():
+		return
+	layout.p_low = r["p_low"]
+	layout.p_high = r["p_high"]
+	_rebuild()
+	_save_calibration()
+	if r["change"] > 0.003:
+		calibration_status.emit("Overlay lined up from your playing (moved %.0f mm)." % (r["change"] * 1000.0))
+
+
+func _calibrate_press(pitch: int) -> void:
+	if not KeyboardLayout.is_white(pitch):
+		calibration_status.emit("Use a white key, near its front edge.")
+		return
+	var tip = _pressing_tip()
+	if tip == null:
+		calibration_status.emit("I can't see your hand — keep it in view and press the key again.")
+		return
+	_add_point(tip + Vector3.UP * KeyboardFit.KEY_DIP, pitch, Theory.midi_name(pitch, false))
+
+
 func _calibrate_step(delta: float) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	for hand in HANDS:
+		var t = _fingertip(hand)
+		if t == null:
+			continue
+		var hist: Array = _tip_history.get(hand, [])
+		hist.append([now, t])
+		while not hist.is_empty() and now - hist[0][0] > 0.5:
+			hist.pop_front()
+		_tip_history[hand] = hist
 	# Whichever index fingertip holds still first is captured.
 	var best_progress := 0.0
 	var best_pos := Vector3.ZERO
@@ -195,21 +284,36 @@ func _calibrate_step(delta: float) -> void:
 		(_ring.material_override as StandardMaterial3D).albedo_color = Color(0.36, 0.62, 1.0, 0.9).lerp(Color(0.3, 0.95, 0.45, 0.95), clampf(best_progress, 0.0, 1.0))
 
 
+## Hold-still capture: the touched key is taken to be the range's lowest
+## (first point) or highest (second).
 func _capture(tip: Vector3) -> void:
+	_apply_range()
+	var m := layout.low if calibrating == 1 else layout.high
+	_add_point(tip, m, "")
+
+
+## A calibration point: fingertip position on (white) key `midi`.
+func _add_point(tip: Vector3, midi: int, label: String) -> void:
 	_dwell.clear()
 	_ring.visible = false
+	var got := "Got it" if label == "" else "Got %s" % label
 	if calibrating == 1:
-		layout.p_low = tip
+		_first_point = {"p": tip, "midi": midi}
 		_markers[0].global_position = tip
 		_markers[0].visible = true
 		calibrating = 2
-		calibration_status.emit("Got it. Now touch the middle of your HIGHEST key and hold still…")
+		calibration_status.emit(got + ". Now press your HIGHEST white key (or touch it and hold still)…")
+		return
+	_apply_range()
+	var pts := KeyboardFit.points_from_presses(_first_point["p"], _first_point["midi"], tip, midi, layout.low, layout.high)
+	if pts.is_empty():
+		calibration_status.emit("Those keys are too close together — press a white key at least an octave away.")
 		return
 	calibrating = 0
-	layout.p_high = tip
 	_markers[1].global_position = tip
 	_markers[1].visible = true
-	_apply_range()
+	layout.p_low = pts[0]
+	layout.p_high = pts[1]
 	if not layout.valid():
 		calibration_status.emit("Those two points are too close together — press Calibrate and try again.")
 		return
@@ -312,6 +416,7 @@ func _load_calibration(key := "xr_keyboard_cal") -> bool:
 
 ## Undo all nudges and drags since the last calibration.
 func reset_adjustments() -> void:
+	fitter.clear()
 	if _load_calibration("xr_keyboard_cal_base"):
 		_save_calibration()
 		calibration_status.emit("Overlay reset to your last calibration.")
@@ -376,6 +481,8 @@ func is_handle_grabbed(which: String) -> bool:
 
 
 func begin_handle(id: int, which: String, point: Vector3) -> void:
+	# A manual drag wins: forget samples that would pull it back.
+	fitter.clear()
 	_grabs[id] = {"which": which, "start": point, "p_low": layout.p_low, "p_high": layout.p_high}
 	_update_handles()
 
@@ -414,6 +521,7 @@ func nudge(kind: String, dir: int) -> void:
 	if not _calibrated:
 		calibration_status.emit("Calibrate the real keyboard first.")
 		return
+	fitter.clear()
 	var step: Array = STEPS.get(str(Settings.get_value("xr_kb_step")), STEPS["normal"])
 	var m: float = step[0] * dir
 	var a: float = deg_to_rad(step[1]) * dir

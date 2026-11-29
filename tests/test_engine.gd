@@ -169,3 +169,15 @@ func test_prompts_only_start_in_enabled_octaves() -> void:
 			assert_not_null(pr)
 			var o := ChordPrompt.bass_octave(pr.voicing())
 			assert_true(o == 4 or o == 6, "%s %s starts in octave %d" % [type, pr.voicing(), o])
+
+
+func test_name_it_inversions_option() -> void:
+	var e := _engine("random", ChordPool.from_preset("Major & minor"))
+	e.show_inversions = true
+	var seen := {}
+	for i in 60:
+		seen[e.next_prompt().inversion] = true
+	assert_true(seen.has(1) or seen.has(2), "inversions appear")
+	e.show_inversions = false
+	for i in 30:
+		assert_eq(e.next_prompt().inversion, 0, "off: root position only")

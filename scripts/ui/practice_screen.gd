@@ -32,6 +32,8 @@ extends Control
 @onready var _defense: DefenseView = %GameArea
 
 const MODES := ["play", "name", "song", "defense"]
+## The user manual, published with the web build (web/manual.html).
+const MANUAL_URL := "https://sterlingy.github.io/ChordMasterXR/manual.html"
 ## Font size of the top-bar dropdown lists (the theme default is 18).
 const MENU_FONT_SIZE := 19
 
@@ -42,6 +44,18 @@ var _octave_box: VBoxContainer
 ## so the flat ones on the panel are hidden.
 var external_choices := false
 var _feedback_tw: Tween
+## Mode-specific options under the Mode dropdown (built in _build_mode_options).
+var _name_inversions: CheckButton
+var _song_options: VBoxContainer
+var _song_chords: Label
+var _flow_buttons := {}          # flow id -> CheckBox
+var _grand_staff: CheckButton
+
+const SONG_FLOWS := [
+	["timed", "Timed", "Keeps the tempo and scores your timing"],
+	["wait", "Wait for me", "No timing: each chord waits until you play it"],
+	["free", "Play along", "No timing, no waiting: the song plays through on its own"],
+]
 
 
 func _ready() -> void:
@@ -52,6 +66,7 @@ func _ready() -> void:
 	session.prompt_changed.connect(_on_prompt)
 	session.feedback.connect(_on_feedback)
 	session.choice_feedback.connect(_on_choice_feedback)
+	session.answered.connect(func(_ok): _refresh_prompt_view())
 	session.played_unknown_choice.connect(func():
 		_show_feedback("That chord isn't one of the choices — try again", UITheme.WARN))
 	session.score_changed.connect(_on_score)
@@ -95,6 +110,8 @@ func _wire_controls() -> void:
 	%SettingsButton.pressed.connect(func():
 		_pool_panel.hide()
 		_settings_panel.open())
+	%ManualButton.pressed.connect(func(): OS.shell_open(MANUAL_URL))
+	%VersionLabel.text = AppVersion.text()
 	%PauseButton.toggled.connect(_set_paused)
 	# Paused = yellow, so it's obvious the app isn't checking you.
 	for st in ["pressed", "hover_pressed"]:
@@ -111,6 +128,7 @@ func _wire_controls() -> void:
 	%SkipButton.pressed.connect(func(): session.skip())
 	%ResetChoices.pressed.connect(func(): get_tree().call_group("xr_choice_buttons", "reset_position"))
 	_build_octave_toggles()
+	_build_mode_options()
 	# Toggle buttons in the left strip bind to a Settings key (metadata
 	# "setting"), like the Settings panel; they stay in sync with it.
 	for b in %PromptButtons.find_children("*", "BaseButton", true, false):
@@ -135,7 +153,8 @@ func _wire_controls() -> void:
 func _apply_display_settings() -> void:
 	_keyboard.low = Settings.get_value("range_low")
 	_keyboard.high = Settings.get_value("range_high")
-	_staff.clef_mode = Settings.get_value("clef_mode")
+	var song_grand: bool = session.practice_mode() == "song" and Settings.get_value("song_grand_staff")
+	_staff.clef_mode = "grand" if song_grand else Settings.get_value("clef_mode")
 	_staff.accidental_mode = Settings.get_value("accidental_mode")
 	var mode := session.practice_mode()
 	var name_mode := mode == "name"
@@ -170,7 +189,13 @@ func _apply_display_settings() -> void:
 	_choices_box.visible = name_mode and not external_choices
 	_select_box.visible = select_mode
 	_song_bar.visible = song_mode
-	_beats.visible = song_mode
+	_beats.visible = song_mode and Settings.get_value("song_flow") != "wait"
+	_name_inversions.visible = name_mode
+	_name_inversions.set_pressed_no_signal(bool(Settings.get_value("name_inversions")))
+	_song_options.visible = song_mode
+	for f in _flow_buttons:
+		_flow_buttons[f].set_pressed_no_signal(f == Settings.get_value("song_flow"))
+	_grand_staff.set_pressed_no_signal(bool(Settings.get_value("song_grand_staff")))
 	%ActionBox.visible = not song_mode and not defense_mode
 	for b in %PromptButtons.find_children("*", "BaseButton", true, false):
 		if b.has_meta("setting") and b.toggle_mode:
@@ -188,11 +213,13 @@ func _on_setting_changed(key: String) -> void:
 	if key in ["range_low", "range_high"]:
 		_build_octave_toggles()
 	if key in ["range_low", "range_high", "strict_inversion", "random_inversions", "octave_mode",
-			"target_octave", "input_mode", "name_choices", "disabled_octaves"]:
+			"target_octave", "input_mode", "name_choices", "disabled_octaves", "name_inversions"]:
 		session.start()
 
 
 func _refresh_prompt_view() -> void:
+	if session.practice_mode() in ["song", "defense"]:
+		_staff.mark = ""
 	if session.practice_mode() == "song":
 		_song_idle_view()
 		return
@@ -204,20 +231,25 @@ func _refresh_prompt_view() -> void:
 		return
 	var p := session.prompt
 	if p == null:
+		_staff.mark = ""
 		return
 	var name_mode := session.practice_mode() == "name"
 	var answered := session.state == PracticeSession.State.ADVANCING
+	_staff.mark = ("correct" if session.last_correct else "wrong") if answered else ""
 	# Without the staff, the chord name is the prompt, so show it big.
 	_set_big("" if _staff.visible else p.title())
 	_set_sub("Which chord is this? Pick it, or play it." if name_mode else p.subtitle(false))
 	_set_notes(_notes_text(p) if Settings.get_value("show_notes") and not name_mode else "")
 	_set_below("")
 	var voiced := p.voiced_tones()
+	var missed := answered and not session.last_correct
 	# Name It: the written chord name is the answer, so only show it after.
-	var show_name: bool = (name_mode and answered) or (not name_mode and Settings.get_value("show_chord_name"))
+	# After a wrong answer the name is always shown, so you learn the right one.
+	var show_name: bool = (answered and (name_mode or missed)) or (not name_mode and Settings.get_value("show_chord_name"))
 	_staff.chord_label = p.chord.pretty() if show_name else ""
 	_staff.show_chord(voiced, _key_sig_for(p))
-	var hint_on: bool = Settings.get_value("show_keyboard_hint") and not name_mode and not session.paused
+	# Play: after a wrong answer the keyboard shows the right keys.
+	var hint_on: bool = not name_mode and not session.paused and (missed or Settings.get_value("show_keyboard_hint"))
 	_keyboard.set_hints(p.voicing() if hint_on else [])
 
 
@@ -314,6 +346,7 @@ func _key_sig_for(p: ChordPrompt) -> int:
 # --- session events ----------------------------------------------------
 
 func _on_prompt(p: ChordPrompt, choices: Array) -> void:
+	_staff.mark = ""
 	_keyboard.set_wrong([])
 	_keyboard.clear_selection()
 	_show_feedback(" ", UITheme.TEXT)
@@ -342,23 +375,28 @@ func _on_feedback(r: ChordMatcher.Result, wrong: Array) -> void:
 			for m in wrong:
 				names.append(Theory.midi_name(int(m), session.prompt.chord.root.alter < 0))
 			msg += ": " + ", ".join(names)
-		if Settings.get_value("input_mode") == "midi":
-			msg += " — release and try again"
+		msg += " — it was " + session.prompt.chord.pretty()
 		_show_feedback("✗ " + msg, UITheme.BAD)
 		_keyboard.set_wrong(wrong)
 
 
 func _on_choice_feedback(chord: Theory.Chord, ok: bool) -> void:
+	var right: Theory.Chord = session.prompt.chord
 	for b in _choices_box.get_children():
-		if b.get_meta("chord").equals(chord):
+		var c: Theory.Chord = b.get_meta("chord")
+		if c.equals(chord):
 			b.add_theme_color_override("font_color", UITheme.GOOD if ok else UITheme.BAD)
 			b.disabled = not ok
 			b.set_meta("answered", true)
+		elif not ok and c.equals(right):
+			# Wrong pick: show which one it was.
+			b.add_theme_color_override("font_color", UITheme.GOOD)
+	# The answer is known now either way, so name the chord on the staff.
+	_staff.chord_label = right.pretty()
 	if ok:
-		_show_feedback("✓ " + session.prompt.chord.pretty(), UITheme.GOOD)
-		_staff.chord_label = session.prompt.chord.pretty()
+		_show_feedback("✓ " + right.pretty(), UITheme.GOOD)
 	else:
-		_show_feedback("✗ Not " + chord.pretty() + " — try again", UITheme.BAD)
+		_show_feedback("✗ Not " + chord.pretty() + " — it's " + right.pretty(), UITheme.BAD)
 
 
 func _on_score(info: Dictionary) -> void:
@@ -486,6 +524,8 @@ func _wire_song() -> void:
 	_song.beat.connect(_on_song_beat)
 	_song.target_changed.connect(_on_song_target)
 	_song.landed.connect(_on_song_landed)
+	_song.chord_played.connect(func(i):
+		_show_feedback("✓ " + _song.engine.targets[i]["chord"].pretty(), UITheme.GOOD))
 	_song.missed.connect(func(_i): _show_feedback("Miss", UITheme.BAD))
 	_song.stopped.connect(func(): _set_paused(false))
 	_song.finished.connect(_on_song_finished)
@@ -567,7 +607,13 @@ func _song_idle_view() -> void:
 	%BackingCheck.set_pressed_no_signal(bool(Settings.get_value("song_backing")))
 	var bpm := bpm_now
 	var bpm_note := "%d bpm" % bpm if bpm == roundi(sg.bpm) else "%d bpm (original %d)" % [bpm, roundi(sg.bpm)]
-	_set_sub("%s · %d · %s · %d bars · %s\nPress Start, then play each chord on the beat where it changes." % [sg.artist, sg.year, sg.key_name(), sg.bars(), bpm_note])
+	_update_song_chords(sg)
+	var how: String = {
+		"timed": "Press Start, then play each chord on the beat where it changes.",
+		"wait": "Press Start, then play each chord; the song waits for you.",
+		"free": "Press Start and play along; nothing is scored.",
+	}.get(str(Settings.get_value("song_flow")), "")
+	_set_sub("%s · %d · %s · %d bars · %s\n%s" % [sg.artist, sg.year, sg.key_name(), sg.bars(), bpm_note, how])
 	_set_notes("")
 	_staff.chord_label = ""
 	_update_key_label(sg)
@@ -580,7 +626,7 @@ func _on_song_started(sg: Song) -> void:
 	%SongStart.text = "Stop"
 	_update_key_label(sg)
 	_set_big("")
-	_set_sub("Get ready…")
+	_set_sub("" if _song.flow == "wait" else "Get ready…")
 	_show_feedback(" ", UITheme.TEXT)
 
 
@@ -631,10 +677,16 @@ func _on_song_finished(r: Dictionary) -> void:
 	%SongStart.text = "Start"
 	_keyboard.set_hints([])
 	_staff.show_chord([], _song.engine.song.key_signature())
-	var c: Dictionary = r["counts"]
 	_staff.chord_label = ""
 	_set_notes("")
 	_set_below("")
+	if r.get("flow", "timed") != "timed":
+		# Untimed flows aren't scored.
+		_set_big("Done!", 72)
+		_set_sub("%s · %d chords" % [_current_song().title, int(r["total"])])
+		_show_feedback("Song complete — press Start to play again", UITheme.ACCENT)
+		return
+	var c: Dictionary = r["counts"]
 	_set_big("Rank " + str(r["rank"]), 72)
 	var lean := ""
 	if r["hits"] > 0:
@@ -687,6 +739,67 @@ func _stop_defense() -> void:
 ## One round toggle per octave the keyboard can play a chord in, numbered
 ## above, side by side. All on by default; at least one stays on. Chords
 ## are only suggested with their lowest note in an enabled octave.
+## Options for the current mode, right under the Mode dropdown:
+## Name It – Inversions; Song – the song's chords, the flow switch
+## (Timed / Wait for me / Play along) and Grand staff.
+func _build_mode_options() -> void:
+	var box: VBoxContainer = %ModeOptions
+	_name_inversions = CheckButton.new()
+	_name_inversions.text = "Inversions"
+	_name_inversions.tooltip_text = "Write chords in random inversions, not only root position"
+	_name_inversions.add_theme_font_size_override("font_size", 18)
+	_name_inversions.toggled.connect(func(on): Settings.set_value("name_inversions", on))
+	box.add_child(_name_inversions)
+
+	_song_options = VBoxContainer.new()
+	_song_options.add_theme_constant_override("separation", 2)
+	box.add_child(_song_options)
+	_song_options.add_child(_muted_heading("Chords in this song"))
+	_song_chords = Label.new()
+	_song_chords.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_song_chords.custom_minimum_size.x = 280
+	_song_chords.add_theme_font_size_override("font_size", 20)
+	_song_options.add_child(_song_chords)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 6
+	_song_options.add_child(gap)
+	_song_options.add_child(_muted_heading("Song flow"))
+	var group := ButtonGroup.new()
+	for f in SONG_FLOWS:
+		var b := CheckBox.new()
+		b.button_group = group
+		b.text = f[1]
+		b.tooltip_text = f[2]
+		b.add_theme_font_size_override("font_size", 18)
+		b.toggled.connect(func(on):
+			if on and Settings.get_value("song_flow") != f[0]:
+				_song.stop()
+				Settings.set_value("song_flow", f[0]))
+		_flow_buttons[f[0]] = b
+		_song_options.add_child(b)
+	_grand_staff = CheckButton.new()
+	_grand_staff.text = "Grand staff"
+	_grand_staff.tooltip_text = "Always show treble and bass staves, so the staff doesn't change from chord to chord"
+	_grand_staff.add_theme_font_size_override("font_size", 18)
+	_grand_staff.toggled.connect(func(on): Settings.set_value("song_grand_staff", on))
+	_song_options.add_child(_grand_staff)
+
+
+func _muted_heading(t: String) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", 17)
+	l.add_theme_color_override("font_color", UITheme.MUTED)
+	return l
+
+
+func _update_song_chords(sg: Song) -> void:
+	var names := []
+	for c in sg.unique_chords():
+		names.append(c.pretty())
+	_song_chords.text = "   ".join(names)
+
+
 func _build_octave_toggles() -> void:
 	if _octave_box == null:
 		_octave_box = VBoxContainer.new()

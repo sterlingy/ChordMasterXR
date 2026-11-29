@@ -355,6 +355,12 @@ tooltip_text = "Shows three balls on the overlay: drag an end ball to move that 
 text = "Adjust handles (drag the ends of the overlay)"
 metadata/setting = "xr_kb_adjust"
 
+[node name="XrKbAutofit" type="CheckButton" parent="Layout/Tabs/Display/Content/XROverlayBox" unique_id=1221683216]
+layout_mode = 2
+tooltip_text = "While you play, each key you press (seen by hand tracking) fine-tunes where the overlay sits"
+text = "Self-correct the overlay while I play"
+metadata/setting = "xr_kb_autofit"
+
 [node name="StepRow" type="HBoxContainer" parent="Layout/Tabs/Display/Content/XROverlayBox" unique_id=1500000063]
 layout_mode = 2
 
@@ -661,7 +667,7 @@ custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.93, 0.93, 0.95, 1)
-text = "Pause after a correct chord (s)"
+text = "Pause after a right answer (s)"
 
 [node name="AdvanceDelay" type="HSlider" parent="Layout/Tabs/Rules/Content/AdvanceDelayRow" unique_id=1849844812]
 custom_minimum_size = Vector2(260, 0)
@@ -669,13 +675,37 @@ layout_mode = 2
 size_flags_vertical = 4
 max_value = 3.0
 step = 0.1
-metadata/setting = "advance_delay"
+metadata/setting = "result_show_s"
 
 [node name="AdvanceDelayValue" type="Label" parent="Layout/Tabs/Rules/Content/AdvanceDelayRow" unique_id=2028692733]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.62, 0.64, 0.7, 1)
 
+
+[node name="WrongDelayRow" type="HBoxContainer" parent="Layout/Tabs/Rules/Content" unique_id=1858068324]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Layout/Tabs/Rules/Content/WrongDelayRow" unique_id=1151625992]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.93, 0.93, 0.95, 1)
+text = "Show the answer after a wrong one (s)"
+
+[node name="WrongDelay" type="HSlider" parent="Layout/Tabs/Rules/Content/WrongDelayRow" unique_id=1803902327]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 10.0
+min_value = 1.0
+step = 0.1
+metadata/setting = "wrong_show_s"
+
+[node name="WrongDelayValue" type="Label" parent="Layout/Tabs/Rules/Content/WrongDelayRow" unique_id=1831856309]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.62, 0.64, 0.7, 1)
 [node name="Sound" type="ScrollContainer" parent="Layout/Tabs" unique_id=690311070]
 visible = false
 layout_mode = 2

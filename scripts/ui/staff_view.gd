@@ -12,6 +12,20 @@ extends Control
 ## If it is missing, simple drawn fallbacks are used.
 
 const TREBLE_BOTTOM := 30   # E4
+## Grand staff: space between the treble staff's bottom line and the bass
+## staff's top line, in staff spaces. Room for the treble clef's tail and
+## middle-C ledger lines without touching the bass staff.
+const GRAND_GAP := 3.5
+## Clef proportions (engraving rules), in staff spaces measured from the
+## staff's bottom line (up = positive). The glyph's ink is scaled and placed
+## to fit these, so any music font lines up the same way:
+##   treble – spiral round the G line, peak just under a space above the top
+##            line, tail about 1.5 spaces below the bottom line.
+##   bass   – top of the arc on the top line, body down to the bottom space.
+const TREBLE_INK := [4.85, -1.5]   # [top, bottom]
+const BASS_INK := [4.0, 0.5]
+## Clefs start this far right of the staff's left barline.
+const CLEF_INSET := 0.5
 const BASS_BOTTOM := 18     # G2
 const SHARP_STEPS_TREBLE := [38, 35, 39, 36, 33, 37, 34]
 const FLAT_STEPS_TREBLE := [34, 37, 33, 36, 32, 35, 31]
@@ -25,6 +39,23 @@ var notes: Array = []                  # [[midi, Theory.Note], ...]
 var chord_label := "":
 	set(v):
 		chord_label = v
+		queue_redraw()
+## Answer mark drawn under the staff: "correct" (green check), "wrong"
+## (red X) or "" for none. Pops in when set.
+var mark := "":
+	set(v):
+		if v == mark:
+			return
+		mark = v
+		if v != "" and is_inside_tree():
+			_mark_scale = 0.4
+			create_tween().tween_property(self, "_mark_scale", 1.0, 0.18) 					.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		queue_redraw()
+var mark_good := Color(0.12, 0.62, 0.28)
+var mark_bad := Color(0.86, 0.16, 0.16)
+var _mark_scale := 1.0:
+	set(v):
+		_mark_scale = v
 		queue_redraw()
 var note_color := Color(0.1, 0.1, 0.12)
 var ink := Color(0.1, 0.1, 0.12)
@@ -92,9 +123,11 @@ func _draw() -> void:
 	var staves := []   # [bottom_step, bottom_line_y, kind]
 	var sp: float
 	if clef == "grand":
-		sp = minf(size.y / 22.0, size.x / 20.0)
-		var treble_bottom_y := size.y * 0.5 - sp * 1.0
-		var bass_top_y := size.y * 0.5 + sp * 1.0
+		# Same staff-space size as before the wider gap (the panel has room
+		# above and below), so symbols keep their resolution.
+		sp = minf(size.y / 21.0, size.x / 21.0)
+		var treble_bottom_y := size.y * 0.5 - sp * GRAND_GAP * 0.5
+		var bass_top_y := size.y * 0.5 + sp * GRAND_GAP * 0.5
 		staves.append([TREBLE_BOTTOM, treble_bottom_y, "treble"])
 		staves.append([BASS_BOTTOM, bass_top_y + sp * 4.0, "bass"])
 	else:
@@ -188,13 +221,15 @@ func _draw() -> void:
 		inset += columns[c]["width"] + sp * 0.18
 	if not columns.is_empty():
 		acc_extent = inset
-	var clef_w := sp * 3.2
+	var clef_w := sp * (CLEF_INSET + 3.1)
+	# Grand staff: the brace sits left of the barline.
+	var brace_w := sp * 1.6 if clef == "grand" else 0.0
 	var sig_w := absi(sig) * sp * 0.95 + (sp * 0.6 if sig != 0 else 0.0)
-	var lead := sp * 0.6 + clef_w + sig_w + sp * 0.9 + acc_extent
+	var lead := clef_w + sig_w + sp * 0.9 + acc_extent
 	var tail := max_off + head_w * 0.75 + sp * 2.2
 
 	var note_x := center_x()
-	note_x = clampf(note_x, 12.0 + lead, maxf(12.0 + lead, size.x - 12.0 - tail))
+	note_x = clampf(note_x, 12.0 + brace_w + lead, maxf(12.0 + brace_w + lead, size.x - 12.0 - tail))
 	var left := note_x - lead
 	var right := minf(size.x - 12.0, note_x + tail)
 
@@ -205,12 +240,14 @@ func _draw() -> void:
 			draw_line(Vector2(left, y), Vector2(right, y), ink, maxf(1.0, sp * 0.08))
 	if clef == "grand":
 		draw_line(Vector2(left, staves[0][1] - 4 * sp), Vector2(left, staves[1][1]), ink, maxf(1.5, sp * 0.12))
+		_draw_brace(left - sp * 0.35, staves[0][1] - 4 * sp, staves[1][1], sp)
 	else:
 		draw_line(Vector2(left, staves[0][1] - 4 * sp), Vector2(left, staves[0][1]), ink, maxf(1.0, sp * 0.08))
 	draw_line(Vector2(right, staves[0][1] - 4 * sp), Vector2(right, staves[-1][1]), ink, maxf(1.0, sp * 0.08))
 
 	# Clefs
-	var x := left + sp * 0.6
+	# Both clefs start at the same x, half a space right of the barline.
+	var x := left + sp * CLEF_INSET
 	for st in staves:
 		_draw_clef(st[2], x, st[1], sp)
 	x += clef_w
@@ -242,6 +279,14 @@ func _draw() -> void:
 		var p: Array = placed[i]
 		_draw_whole_note(Vector2(note_x + xoff[i], p[1]), sp)
 
+	if mark != "":
+		# Centred under the chord, clear of the bottom line and any low ledger notes.
+		var size_px := sp * 1.8
+		var below: float = maxf(staves[-1][1], placed[0][1] + sp * 0.6)
+		var cy := below + sp * 0.9 + size_px * 0.5
+		cy = minf(cy, size.y - size_px * 0.5 - sp * 0.2)
+		_draw_mark(Vector2(note_x, cy), size_px * _mark_scale, sp)
+
 	# Chord symbol, centred over the chord, clear of the staff and notes.
 	if chord_label != "":
 		var font := UITheme.ui_font()
@@ -252,6 +297,23 @@ func _draw() -> void:
 		baseline = maxf(baseline, label_fs * 0.95)
 		var w := font.get_string_size(chord_label, HORIZONTAL_ALIGNMENT_LEFT, -1, label_fs).x
 		draw_string(font, Vector2(note_x - w / 2.0, baseline), chord_label, HORIZONTAL_ALIGNMENT_LEFT, -1, label_fs, ink)
+
+
+func _draw_mark(c: Vector2, s: float, sp: float) -> void:
+	var w := maxf(2.0, sp * 0.34)
+	if mark == "correct":
+		var pts := PackedVector2Array([
+			c + Vector2(-0.5, 0.02) * s, c + Vector2(-0.14, 0.38) * s, c + Vector2(0.52, -0.4) * s])
+		draw_polyline(pts, mark_good, w, true)
+		# Round the joints and ends so the thick stroke looks like one pen mark.
+		for pt in pts:
+			draw_circle(pt, w * 0.5, mark_good, true, -1.0, true)
+	else:
+		var r := 0.4 * s
+		for d in [Vector2(r, r), Vector2(r, -r)]:
+			draw_line(c - d, c + d, mark_bad, w, true)
+			draw_circle(c - d, w * 0.5, mark_bad, true, -1.0, true)
+			draw_circle(c + d, w * 0.5, mark_bad, true, -1.0, true)
 
 
 func _y_for(step: int, st: Array, sp: float) -> float:
@@ -301,13 +363,55 @@ func _draw_whole_note(c: Vector2, sp: float) -> void:
 	draw_colored_polygon(inner, paper)
 
 
+## The curly brace joining a grand staff, right edge at x, from top to bottom.
+## Two mirrored halves: a thin tip curving into a thick spine that meets the
+## other half in a point at the middle, facing left.
+func _draw_brace(x: float, top: float, bottom: float, sp: float) -> void:
+	var mid := (top + bottom) * 0.5
+	var w := sp * 1.15
+	var thick := sp * 0.42
+	for dir in [1.0, -1.0]:
+		var y0: float = top if dir > 0.0 else bottom
+		var hh: float = (mid - y0)
+		# Centreline: cubic from the tip (right) to the middle point (left).
+		var p0 := Vector2(x, y0)
+		var p1 := Vector2(x - w * 0.95, y0 + hh * 0.08)
+		var p2 := Vector2(x - w * 0.45, y0 + hh * 0.86)
+		var p3 := Vector2(x - w, mid)
+		var left_side := PackedVector2Array()
+		var right_side := PackedVector2Array()
+		var n := 24
+		for i in n + 1:
+			var t := float(i) / n
+			var a := 1.0 - t
+			var c := a * a * a * p0 + 3.0 * a * a * t * p1 + 3.0 * a * t * t * p2 + t * t * t * p3
+			var d := 3.0 * a * a * (p1 - p0) + 6.0 * a * t * (p2 - p1) + 3.0 * t * t * (p3 - p2)
+			var nrm := Vector2(-d.y, d.x).normalized()
+			# Thin at the tip and at the point, thickest in between.
+			var th := maxf(sp * 0.06, thick * pow(sin(PI * clampf(t * 1.05, 0.0, 1.0)), 0.7))
+			left_side.append(c + nrm * th * 0.5)
+			right_side.append(c - nrm * th * 0.5)
+		right_side.reverse()
+		var poly := left_side + right_side
+		draw_colored_polygon(poly, ink)
+		# Filled polygons aren't anti-aliased; a thin smooth outline softens
+		# the edge so the brace looks as clean as the font-drawn clefs.
+		var outline := poly.duplicate()
+		outline.append(poly[0])
+		draw_polyline(outline, ink, 1.0, true)
+
+
 func _draw_clef(kind: String, x: float, bottom_y: float, sp: float) -> void:
 	if _has_clefs:
 		var ch := "𝄞" if kind == "treble" else "𝄢"
-		var fs := int(sp * (4.4 if kind == "treble" else 3.4))
-		# Baseline: treble curls round G (2nd line), bass dots straddle F (4th line)
-		var baseline := bottom_y + sp * (0.9 if kind == "treble" else -0.9)
-		draw_string(_music_font, Vector2(x, baseline), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+		var span: Array = TREBLE_INK if kind == "treble" else BASS_INK
+		# Scale the glyph so its ink is exactly as tall as the rules say, then
+		# put its top-left ink corner where it belongs.
+		var ref := _glyph_ink(ch, 100)
+		var fs := maxi(4, roundi(100.0 * sp * (span[0] - span[1]) / maxf(ref.size.y, 1.0)))
+		var box := _glyph_ink(ch, fs)
+		var top_y: float = bottom_y - span[0] * sp
+		draw_string(_music_font, Vector2(x - box.position.x, top_y - box.position.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	else:
 		var fs := int(sp * 2.6)
 		var label := "G" if kind == "treble" else "F"

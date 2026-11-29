@@ -15,6 +15,10 @@ extends Node
 signal prompt_changed(prompt: ChordPrompt, choices: Array)
 signal feedback(result: ChordMatcher.Result, wrong_notes: Array)
 signal choice_feedback(chord: Theory.Chord, correct: bool)
+## The prompt was answered, right or wrong. The result shows (and after a
+## wrong answer, the right one) for result_delay(correct) seconds, then the
+## session moves to the next chord.
+signal answered(correct: bool)
 signal score_changed(info: Dictionary)
 signal no_chords(reason: String)
 signal paused_changed(paused: bool)
@@ -29,6 +33,8 @@ var prompt: ChordPrompt
 var choices: Array = []
 var state := State.IDLE
 var _name_need_release := false     # name it: a played chord was judged; let go first
+## Whether the current prompt was answered correctly (meaningful while ADVANCING).
+var last_correct := false
 
 var streak := 0
 var best_streak := 0
@@ -299,8 +305,6 @@ func _handle_result(r: ChordMatcher.Result, wrong: Array, notes: Array) -> void:
 		_on_correct(extra)
 	elif ChordMatcher.is_fail(r):
 		_on_fail(extra)
-		if uses_live_midi():
-			state = State.RETRY_AFTER_RELEASE
 
 
 func _on_correct(extra: Dictionary) -> void:
@@ -315,15 +319,9 @@ func _on_correct(extra: Dictionary) -> void:
 	else:
 		score += 3
 	_emit_score()
-	state = State.ADVANCING
 	if Settings.get_value("play_on_correct") and not (uses_live_midi() and Settings.get_value("echo_input")):
 		play_prompt_chord()
-	await get_tree().create_timer(float(Settings.get_value("advance_delay"))).timeout
-	# Play mode: the next chord waits until the keys of this one are let go.
-	while state == State.ADVANCING and (paused or (uses_live_midi() and not Midi.held.is_empty())):
-		await get_tree().process_frame
-	if state == State.ADVANCING:
-		next()
+	_advance_after_result(true)
 
 
 func _on_fail(extra: Dictionary) -> void:
@@ -332,6 +330,27 @@ func _on_fail(extra: Dictionary) -> void:
 	_failed_this_prompt = true
 	streak = 0
 	_emit_score()
+	_advance_after_result(false)
+
+
+## Seconds the result shows before the next chord: Settings "result_show_s"
+## (2 s) after a right answer, "wrong_show_s" (5 s) after a wrong one.
+static func result_delay(correct: bool) -> float:
+	return float(Settings.get_value("result_show_s" if correct else "wrong_show_s"))
+
+
+## Shows the result for result_delay(ok) seconds, then moves to the next chord.
+func _advance_after_result(ok: bool) -> void:
+	last_correct = ok
+	state = State.ADVANCING
+	answered.emit(ok)
+	var p := prompt
+	await get_tree().create_timer(result_delay(ok)).timeout
+	# Play mode: the next chord waits until the keys of this one are let go.
+	while state == State.ADVANCING and prompt == p and (paused or (uses_live_midi() and not Midi.held.is_empty())):
+		await get_tree().process_frame
+	if state == State.ADVANCING and prompt == p:
+		next()
 
 
 func _record(ok: bool, extra: Dictionary) -> void:

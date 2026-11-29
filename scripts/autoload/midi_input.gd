@@ -23,6 +23,10 @@ var held: Dictionary = {}        # pitch -> velocity
 var devices: PackedStringArray = []
 var last_channel := -1
 var _poll_t := 0.0
+var _reopening := false
+## Web MIDI opens asynchronously (the browser's requestMIDIAccess), so the
+## device list is only read this long after (re)opening the inputs.
+const WEB_OPEN_WAIT_S := 1.0
 ## Android: Godot has no MIDI driver there, so the ChordMasterMidi Android
 ## plugin (addons/chordmaster_midi, source in android_plugin/) supplies it.
 var _android: Object = null
@@ -57,8 +61,7 @@ func _ready() -> void:
 		_android.connect("bluetooth_status", func(t: String): bluetooth_status.emit(t))
 		_android.call("start")
 		return
-	OS.open_midi_inputs()
-	_refresh_devices()
+	_reopen_and_refresh(false)
 
 
 func _exit_tree() -> void:
@@ -92,13 +95,26 @@ func _process(delta: float) -> void:
 		return
 	# Hot-plug: re-scan every 2 s (cheap).
 	_poll_t += delta
-	if _poll_t >= 2.0:
+	if _poll_t >= 2.0 and not _reopening:
 		_poll_t = 0.0
 		var now := OS.get_connected_midi_inputs()
 		if now != devices:
-			OS.close_midi_inputs()
-			OS.open_midi_inputs()
-			_refresh_devices()
+			_reopen_and_refresh()
+
+
+## (Re)opens every MIDI input, then reads the device list. On the web the
+## browser opens them asynchronously: reading straight away gave an empty
+## list, so the status never showed the keyboard (though it played) and the
+## hot-plug poll kept reopening.
+func _reopen_and_refresh(close_first := true) -> void:
+	_reopening = true
+	if close_first:
+		OS.close_midi_inputs()
+	OS.open_midi_inputs()
+	if OS.has_feature("web"):
+		await get_tree().create_timer(WEB_OPEN_WAIT_S).timeout
+	_refresh_devices()
+	_reopening = false
 
 
 func _refresh_devices() -> void:
@@ -110,9 +126,8 @@ func rescan() -> void:
 	if _android:
 		_on_android_devices(str(_android.call("getDeviceNames")))
 		return
-	OS.close_midi_inputs()
-	OS.open_midi_inputs()
-	_refresh_devices()
+	if not _reopening:
+		_reopen_and_refresh()
 
 
 func _on_android_devices(names: String) -> void:

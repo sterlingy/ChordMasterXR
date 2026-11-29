@@ -102,6 +102,17 @@ func on_notes(held: Array, t: float) -> int:
 	return best
 
 
+## "Wait for me" (no timing): whether the held notes, struck since the
+## last match, form target i's chord. A match needs a fresh key press.
+func matches_now(i: int, held: Array) -> bool:
+	if not _struck or held.is_empty() or i < 0 or i >= targets.size():
+		return false
+	if ChordMatcher.new(targets[i]["chord"]).evaluate_live(held) != ChordMatcher.Result.CORRECT:
+		return false
+	_struck = false
+	return true
+
+
 ## Marks targets whose window has passed as missed. Returns their indices.
 func update(t: float) -> Array[int]:
 	var missed: Array[int] = []
@@ -159,6 +170,7 @@ func results() -> Dictionary:
 	var n := targets.size()
 	var pct := 100.0 * points / maxf(1.0, n * 100.0)
 	return {
+		"flow": "timed",
 		"points": points, "percent": pct, "hits": hits, "total": n, "counts": counts,
 		"avg_abs_ms": 1000.0 * abs_sum / maxf(1.0, hits),
 		"avg_ms": 1000.0 * signed_sum / maxf(1.0, hits),

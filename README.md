@@ -23,24 +23,37 @@ headset); otherwise it shows the flat screen.
 
 ---
 
-## Practice modes (top-right dropdown)
+## Practice modes (Mode dropdown, top left)
 
-**Play the chord** – a chord is shown; play it. It stays until you get it
-right. Rules:
+**Play the chord** – a chord is shown; play it. A right answer gets a green
+check under the staff and the next chord comes after 2 s. A wrong one gets a
+red X, and the right chord's name and keys are shown for 5 s before the next
+chord (both times are in Settings → Rules). Rules:
 - Rolled chords count (you don't have to hit all notes together).
-- Any note that isn't in the chord is a miss (release and try again).
+- Any note that isn't in the chord is a miss.
 - Inversions are fine unless **Strict inversions** is on (Settings → Rules),
   in which case only the inversion asked for counts.
 - **Octave mode**: the root must be in the given octave (C4 = middle C).
 - The sustain pedal is ignored.
 
-**Name It** – the chord is shown on the staff; pick its name from 3–5 cards.
-Wrong answers are plausible (same root, shared notes) but never a chord that
-sounds identical.
+**Name It** – the chord is shown on the staff; pick its name from 3–5 cards
+(or play it). Wrong answers are plausible (same root, shared notes) but never
+a chord that sounds identical. After a wrong pick the right card turns green.
+**Inversions** (under the Mode dropdown) writes chords in random inversions
+as well as root position.
 
-**Song (play along)** – pick a song, press **Start**. After a one-bar
-count-in the chords change in time. Play each chord when it changes; you're
-graded per chord:
+**Song (play along)** – pick a song, press **Start**. The panel under the
+Mode dropdown lists the song's chords and has the **Song flow** switch:
+- **Timed** – after a one-bar count-in the chords change in time. Play each
+  chord when it changes; you're graded per chord (table below).
+- **Wait for me** – no timing: each chord stays until you play it.
+- **Play along** – no timing and no waiting: the song plays through on its
+  own and nothing is scored.
+
+**Grand staff** there always draws treble and bass staves, so the staff
+doesn't change from chord to chord (everything is drawn a bit smaller).
+
+Timed grades:
 
 | Grade | Timing |
 |---|---|
@@ -135,7 +148,7 @@ never asked for.
   (auto / treble / bass / grand), key signature vs accidentals, number of
   Name It choices.
 - **Rules** – strict inversions, varied inversions, octave mode, pause after a
-  correct chord.
+  right answer (2 s), how long the answer shows after a wrong one (5 s).
 - **Sound** – play chord on prompt / after correct, echo your notes (turn off
   if your keyboard has its own sound), volume, spoken chord names
   (text-to-speech voice and rate).
@@ -143,6 +156,10 @@ never asked for.
 
 Settings and statistics are saved per device (`user://settings.cfg`,
 `user://stats.json`).
+
+The version (for example `v0.2.0 · build 2`) is shown next to the title on
+every platform; it comes from `scripts/core/app_version.gd`. **Manual ↗**
+opens the user manual (`web/manual.html`, published with the web build).
 
 ---
 
@@ -226,3 +243,5 @@ Template). The **Chord Master MIDI (Android)** plugin must be enabled
   version.
 - Sending sound to an external synth (MIDI out) isn't implemented.
 - Highlighting the keys of your real keyboard in passthrough is planned.
+
+Open bugs and requested changes are in [docs/TODO.md](docs/TODO.md).

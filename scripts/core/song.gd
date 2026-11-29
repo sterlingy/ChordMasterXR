@@ -131,6 +131,18 @@ static func _simple_spelling(pc: int, sig: int) -> Theory.Note:
 	return Theory.parse_note((sharps if sig > 0 else flats)[pc])
 
 
+## Each chord in the song once, in the order they first appear.
+func unique_chords() -> Array:
+	var seen := {}
+	var out := []
+	for e in events:
+		var c: Theory.Chord = e["chord"]
+		if not seen.has(c.key()):
+			seen[c.key()] = true
+			out.append(c)
+	return out
+
+
 func label() -> String:
 	return "%s — %s (%d)" % [title, artist, year] if year > 0 else "%s — %s" % [title, artist]
 
