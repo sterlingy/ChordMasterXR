@@ -271,6 +271,14 @@ static func run(script_name: String, screen: PracticeScreen) -> void:
 				var hc := screen._current_song()
 				screen._song.start(hc, screen._bpm_for(hc))
 				await tree.create_timer(screen._song.engine.count_in_seconds() + 3.5).timeout
+		"range88", "range76":
+			# Real 88-key (A0–C8) / 76-key (E1–G7) ranges: the keyboard must
+			# start on A / E, not C.
+			var r88 := script_name == "range88"
+			Settings.set_value("range_low", 21 if r88 else 28)
+			Settings.set_value("range_high", 108 if r88 else 103)
+			screen._apply_display_settings()
+			print("DEV keyboard low=", screen._keyboard.low, " first white=", screen._keyboard._first_white())
 		"song_idle":
 			Settings.set_value("practice_mode", "song")
 			screen._apply_display_settings()

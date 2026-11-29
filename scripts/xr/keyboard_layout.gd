@@ -52,6 +52,25 @@ static func key_index(midi: int) -> float:
 	return float(white_index(midi)) - (0.0 if is_white(midi) else 0.5)
 
 
+## Changes the keyboard range while keeping every key where it physically
+## is: p_low / p_high always belong to `low` / `high`, so they're moved
+## along the keys (extended or trimmed) rather than relabelled. Without
+## this, calibrating with one range and then changing it (e.g. Detect
+## A0–C8 after a 76-key E1–G7 range) put A0 on the real E1.
+func set_range(new_low: int, new_high: int) -> void:
+	if new_low == low and new_high == high:
+		return
+	var k0 := key_index(low)
+	var k1 := key_index(high)
+	if p_low.distance_to(p_high) > 0.0 and k1 > k0 and key_index(new_high) > key_index(new_low):
+		var per_key := (p_high - p_low) / (k1 - k0)
+		var a := p_low
+		p_low = a + per_key * (key_index(new_low) - k0)
+		p_high = a + per_key * (key_index(new_high) - k0)
+	low = new_low
+	high = new_high
+
+
 func valid() -> bool:
 	return p_low.distance_to(p_high) > 0.15 and key_index(high) > key_index(low)
 

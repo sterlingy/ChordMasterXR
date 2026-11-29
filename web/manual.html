@@ -91,10 +91,10 @@
   <h2>Play the chord</h2>
   <p>A chord is shown on the staff; play it.</p>
   <ul>
-    <li><span class="ok">✓ Right:</span> a green check appears under the staff and the next chord comes after 2 seconds.</li>
-    <li><span class="no">✗ Wrong:</span> a red X appears, and the right chord's name and keys are shown for 5 seconds before the next chord.</li>
+    <li><span class="ok">✓ Right:</span> a green check appears under the staff.</li>
+    <li><span class="no">✗ Wrong:</span> a red X appears, with the right chord's name and keys.</li>
   </ul>
-  <p>Both times can be changed in Settings → Rules.</p>
+  <p>The result stays up as long as you hold the keys down. Let go, and the next chord comes half a second later. The pause can be changed in Settings → Rules.</p>
   <h3>What counts</h3>
   <ul>
     <li>Rolled chords count; you don't have to hit all the notes together.</li>
@@ -103,7 +103,6 @@
     <li><b>Octave mode</b>: the root must be in the given octave (C4 = middle C).</li>
     <li>The sustain pedal is ignored: a note counts only while its key is down.</li>
   </ul>
-  <p class="tip">With a MIDI keyboard, the next chord waits until you let go of the keys.</p>
 </section>
 
 <section id="name">
@@ -111,8 +110,9 @@
   <p>A chord is written on the staff; pick its name from the cards, or play it on the keyboard (any inversion or octave picks that card). The wrong cards are plausible (same root, shared notes) but never a chord that sounds identical.</p>
   <ul>
     <li><span class="ok">✓ Right:</span> the card turns green and the name appears over the staff.</li>
-    <li><span class="no">✗ Wrong:</span> the right card turns green, and the answer stays up for 5 seconds before the next chord.</li>
+    <li><span class="no">✗ Wrong:</span> the right card turns green and the name appears over the staff.</li>
   </ul>
+  <p>If you played the answer, it stays up until you let go of the keys, then the next chord comes half a second later. If you clicked a card, the result shows for 2 seconds (right) or 5 seconds (wrong).</p>
   <p>Turn on <b>Inversions</b> (under the Mode dropdown) to see chords written in inversions as well as root position.</p>
 </section>
 
@@ -205,7 +205,7 @@
     <tr><th>Tab</th><th>What's there</th></tr>
     <tr><td>Input</td><td>Answer method, MIDI channel, devices and Rescan, Bluetooth, keyboard range, Wi-Fi relay, computer-keyboard piano.</td></tr>
     <tr><td>Display</td><td>Chord notes, highlighted keys, staff on/off, clef (auto / treble / bass / grand), key signature or accidentals, number of Name It choices.</td></tr>
-    <tr><td>Rules</td><td>Strict inversions, varied inversions, octave mode, pause after a right answer (2 s), how long the answer shows after a wrong one (5 s).</td></tr>
+    <tr><td>Rules</td><td>Strict inversions, varied inversions, octave mode, the pause after you let go of the keys (0.5 s), and for clicked answers the pause if right (2 s) and how long the answer shows if wrong (5 s).</td></tr>
     <tr><td>Sound</td><td>Play the chord when it appears or after a right answer, sound the notes you play, volume, spoken chord names.</td></tr>
     <tr><td>Progress</td><td>Your weakest chords; reset statistics or settings.</td></tr>
   </table></div>

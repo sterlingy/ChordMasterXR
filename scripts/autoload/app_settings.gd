@@ -39,8 +39,9 @@ const DEFAULTS := {
 	"octave_mode": false,
 	"target_octave": 4,            # -1 = random octave
 	"disabled_octaves": [],        # octaves the app won't put chords in (by their lowest note)
-	"result_show_s": 2.0,          # after a right answer: seconds before the next chord
-	"wrong_show_s": 5.0,           # after a wrong answer: seconds the right answer shows before the next chord
+	"release_pause_s": 0.5,        # answered with keys: next chord this long after they're all let go
+	"result_show_s": 2.0,          # answered by clicking, right: seconds before the next chord
+	"wrong_show_s": 5.0,           # answered by clicking, wrong: seconds the right answer shows before the next chord
 	# Exercise
 	"exercise_type": "smart",
 	"practice_mode": "play",       # "play" | "name" | "song"

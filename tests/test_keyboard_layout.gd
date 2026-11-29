@@ -113,3 +113,50 @@ func test_tilt_raises_back_of_keys() -> void:
 	assert_gt(tilted["center"].y, flat["center"].y)
 	var ax := l.axes()
 	assert_almost_eq(ax[1].dot(ax[2]), 0.0, 0.00001)
+
+
+func test_88_and_76_key_ranges_start_on_a_and_e() -> void:
+	# 88 keys: A0..C8 (52 white keys); 76 keys: E1..G7 (45 white keys).
+	for r in [[21, 108, 52], [28, 103, 45]]:
+		var l := KeyboardLayout.new()
+		l.low = r[0]
+		l.high = r[1]
+		l.p_low = Vector3(0, 0.8, 0)
+		l.p_high = Vector3(0.0235 * (r[2] - 1), 0.8, 0)
+		l.viewer = Vector3(0.6, 1.6, 0.6)
+		var ks := l.keys()
+		assert_eq(ks[0]["midi"], r[0], "first key is the range's lowest")
+		assert_eq(ks.size(), r[1] - r[0] + 1)
+		assert_almost_eq(l.white_width(), 0.0235, 0.0001, "spacing from the true white-key count")
+		# The first key sits at the low calibration point, the last at the high one.
+		assert_almost_eq(Vector3(ks[0]["center"]).x, 0.0, 0.0001)
+		assert_almost_eq(Vector3(ks[-1]["center"]).x, 0.0235 * (r[2] - 1), 0.0001)
+
+
+func test_changing_the_range_keeps_keys_in_place() -> void:
+	# Calibrated with a 76-key range (E1..G7) on what is really an 88-key
+	# board, then Detect sets A0..C8: every key must stay over the same real
+	# key (it used to put A0 on the real E1).
+	var l := KeyboardLayout.new()
+	l.viewer = Vector3(0.6, 1.6, 0.6)
+	l.low = 28
+	l.high = 103
+	var e1_x := 0.0235 * 4.0          # A0 B0 C1 D1 then E1
+	l.p_low = Vector3(e1_x, 0.8, 0)
+	l.p_high = Vector3(e1_x + 0.0235 * 44.0, 0.8, 0)
+	var before := {}
+	for k in l.keys():
+		before[k["midi"]] = k["center"]
+	l.set_range(21, 108)
+	var after := {}
+	for k in l.keys():
+		after[k["midi"]] = k["center"]
+	assert_eq(l.keys()[0]["midi"], 21)
+	assert_almost_eq(l.p_low.x, 0.0, 0.0001, "A0 is 4 white keys below E1")
+	assert_almost_eq(l.white_width(), 0.0235, 0.0001, "spacing unchanged")
+	for m in [28, 40, 60, 61, 103]:
+		assert_almost_eq(Vector3(after[m]).distance_to(before[m]), 0.0, 0.0001, "key %d stays put" % m)
+	# And back down to 37 keys (C3..C6): still the same real keys.
+	l.set_range(48, 84)
+	for k in l.keys():
+		assert_almost_eq(Vector3(k["center"]).distance_to(after[k["midi"]]), 0.0, 0.0001)

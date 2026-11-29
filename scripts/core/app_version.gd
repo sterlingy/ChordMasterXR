@@ -8,7 +8,7 @@ extends RefCounted
 ## = BUILD and version/name = NAME.
 
 const NAME := "0.2.0"
-const BUILD := 3
+const BUILD := 5
 
 
 static func text() -> String:

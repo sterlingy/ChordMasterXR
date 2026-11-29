@@ -659,6 +659,29 @@ theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.36, 0.62, 1, 1)
 text = "Flow"
 
+[node name="ReleasePauseRow" type="HBoxContainer" parent="Layout/Tabs/Rules/Content" unique_id=1636701342]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Layout/Tabs/Rules/Content/ReleasePauseRow" unique_id=814321053]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.93, 0.93, 0.95, 1)
+text = "Next chord after you let go of the keys (s)"
+
+[node name="ReleasePause" type="HSlider" parent="Layout/Tabs/Rules/Content/ReleasePauseRow" unique_id=147441140]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 2.0
+step = 0.1
+metadata/setting = "release_pause_s"
+
+[node name="ReleasePauseValue" type="Label" parent="Layout/Tabs/Rules/Content/ReleasePauseRow" unique_id=1926040917]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.62, 0.64, 0.7, 1)
+
 [node name="AdvanceDelayRow" type="HBoxContainer" parent="Layout/Tabs/Rules/Content" unique_id=717304183]
 layout_mode = 2
 
@@ -667,7 +690,7 @@ custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.93, 0.93, 0.95, 1)
-text = "Pause after a right answer (s)"
+text = "Clicked answer: pause if right (s)"
 
 [node name="AdvanceDelay" type="HSlider" parent="Layout/Tabs/Rules/Content/AdvanceDelayRow" unique_id=1849844812]
 custom_minimum_size = Vector2(260, 0)
@@ -691,7 +714,7 @@ custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.93, 0.93, 0.95, 1)
-text = "Show the answer after a wrong one (s)"
+text = "Clicked answer: show it if wrong (s)"
 
 [node name="WrongDelay" type="HSlider" parent="Layout/Tabs/Rules/Content/WrongDelayRow" unique_id=1803902327]
 custom_minimum_size = Vector2(260, 0)

@@ -21,7 +21,7 @@ extends Node3D
 ## in small steps. Everything is saved; "Reset to calibration" undoes it.
 ##
 ## Settings: xr_kb_show, xr_kb_opacity, xr_kb_adjust, xr_kb_step,
-## xr_keyboard_cal ([low xyz, high xyz, tilt]), xr_keyboard_cal_base.
+## xr_keyboard_cal ([low xyz, high xyz, tilt, low midi, high midi]), xr_keyboard_cal_base.
 
 signal calibration_status(text: String)
 
@@ -331,8 +331,8 @@ func _add_point(tip: Vector3, midi: int, label: String) -> void:
 # --- overlay -----------------------------------------------------------------
 
 func _apply_range() -> void:
-	layout.low = int(Settings.get_value("range_low"))
-	layout.high = int(Settings.get_value("range_high"))
+	# Keeps the calibrated keys where they are when the range changes.
+	layout.set_range(int(Settings.get_value("range_low")), int(Settings.get_value("range_high")))
 	layout.lift = float(Settings.get_value("xr_kb_lift_mm")) / 1000.0
 	var cam := get_viewport().get_camera_3d()
 	if cam:
@@ -399,7 +399,9 @@ func _process(delta: float) -> void:
 func _save_calibration() -> void:
 	var a := layout.p_low
 	var b := layout.p_high
-	Settings.set_value("xr_keyboard_cal", [a.x, a.y, a.z, b.x, b.y, b.z, layout.tilt])
+	# The last two values say which keys the two points are on, so a later
+	# range change can't relabel them.
+	Settings.set_value("xr_keyboard_cal", [a.x, a.y, a.z, b.x, b.y, b.z, layout.tilt, layout.low, layout.high])
 
 
 func _load_calibration(key := "xr_keyboard_cal") -> bool:
@@ -408,6 +410,15 @@ func _load_calibration(key := "xr_keyboard_cal") -> bool:
 		layout.p_low = Vector3(c[0], c[1], c[2])
 		layout.p_high = Vector3(c[3], c[4], c[5])
 		layout.tilt = float(c[6]) if c.size() >= 7 else 0.0
+		if c.size() >= 9:
+			# Which keys the points are on; _rebuild then moves them to the
+			# current range.
+			layout.low = int(c[7])
+			layout.high = int(c[8])
+		else:
+			# Older calibrations didn't record it: take the current range.
+			layout.low = int(Settings.get_value("range_low"))
+			layout.high = int(Settings.get_value("range_high"))
 		_calibrated = true
 		_rebuild.call_deferred()
 		return true

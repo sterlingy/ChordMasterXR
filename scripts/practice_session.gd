@@ -16,8 +16,8 @@ signal prompt_changed(prompt: ChordPrompt, choices: Array)
 signal feedback(result: ChordMatcher.Result, wrong_notes: Array)
 signal choice_feedback(chord: Theory.Chord, correct: bool)
 ## The prompt was answered, right or wrong. The result shows (and after a
-## wrong answer, the right one) for result_delay(correct) seconds, then the
-## session moves to the next chord.
+## wrong answer, the right one) until the keys are let go, then the session
+## moves to the next chord (see _advance_after_result).
 signal answered(correct: bool)
 signal score_changed(info: Dictionary)
 signal no_chords(reason: String)
@@ -333,24 +333,40 @@ func _on_fail(extra: Dictionary) -> void:
 	_advance_after_result(false)
 
 
-## Seconds the result shows before the next chord: Settings "result_show_s"
-## (2 s) after a right answer, "wrong_show_s" (5 s) after a wrong one.
+## Seconds the result shows before the next chord when it was answered
+## without keys (clicking): Settings "result_show_s" (2 s) after a right
+## answer, "wrong_show_s" (5 s) after a wrong one.
 static func result_delay(correct: bool) -> float:
 	return float(Settings.get_value("result_show_s" if correct else "wrong_show_s"))
 
 
-## Shows the result for result_delay(ok) seconds, then moves to the next chord.
+## Shows the result, then moves to the next chord:
+## - answered with keys down (MIDI or held on-screen keys): the result stays
+##   while any key is held; once all are let go, the next chord comes after
+##   Settings "release_pause_s" (0.5 s), right or wrong;
+## - answered with no keys down (clicking a Name It card, Submit): nothing to
+##   let go of, so the result shows for result_delay(ok) seconds instead.
 func _advance_after_result(ok: bool) -> void:
 	last_correct = ok
 	state = State.ADVANCING
 	answered.emit(ok)
 	var p := prompt
-	await get_tree().create_timer(result_delay(ok)).timeout
-	# Play mode: the next chord waits until the keys of this one are let go.
-	while state == State.ADVANCING and prompt == p and (paused or (uses_live_midi() and not Midi.held.is_empty())):
+	if Midi.held.is_empty():
+		await get_tree().create_timer(result_delay(ok)).timeout
+	else:
+		while _still_showing(p) and not Midi.held.is_empty():
+			await get_tree().process_frame
+		if _still_showing(p):
+			await get_tree().create_timer(float(Settings.get_value("release_pause_s"))).timeout
+	# Paused: wait for Resume. Keys pressed again meanwhile: wait for them too.
+	while _still_showing(p) and (paused or not Midi.held.is_empty()):
 		await get_tree().process_frame
-	if state == State.ADVANCING and prompt == p:
+	if _still_showing(p):
 		next()
+
+
+func _still_showing(p: ChordPrompt) -> bool:
+	return state == State.ADVANCING and prompt == p
 
 
 func _record(ok: bool, extra: Dictionary) -> void:

@@ -26,9 +26,11 @@ headset); otherwise it shows the flat screen.
 ## Practice modes (Mode dropdown, top left)
 
 **Play the chord** – a chord is shown; play it. A right answer gets a green
-check under the staff and the next chord comes after 2 s. A wrong one gets a
-red X, and the right chord's name and keys are shown for 5 s before the next
-chord (both times are in Settings → Rules). Rules:
+check under the staff; a wrong one gets a red X and the right chord's name
+and keys. The result stays up while you hold the keys; let go and the next
+chord comes 0.5 s later. (Answers given without keys down, such as clicking
+a Name It card, show for 2 s if right and 5 s if wrong. All three times are
+in Settings → Rules.) Rules:
 - Rolled chords count (you don't have to hit all notes together).
 - Any note that isn't in the chord is a miss.
 - Inversions are fine unless **Strict inversions** is on (Settings → Rules),
@@ -147,8 +149,9 @@ never asked for.
 - **Display** – show chord notes, highlight keys, staff on/off, clef
   (auto / treble / bass / grand), key signature vs accidentals, number of
   Name It choices.
-- **Rules** – strict inversions, varied inversions, octave mode, pause after a
-  right answer (2 s), how long the answer shows after a wrong one (5 s).
+- **Rules** – strict inversions, varied inversions, octave mode, pause after
+  you let go of the keys (0.5 s), and for clicked answers the pause if right
+  (2 s) and how long the answer shows if wrong (5 s).
 - **Sound** – play chord on prompt / after correct, echo your notes (turn off
   if your keyboard has its own sound), volume, spoken chord names
   (text-to-speech voice and rate).

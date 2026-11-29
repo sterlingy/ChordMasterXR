@@ -65,3 +65,24 @@ func test_a_chord_that_is_not_a_choice_gives_a_hint_only() -> void:
 func test_wrong_answers_wait_longer_than_right_ones() -> void:
 	assert_eq(float(Settings.DEFAULTS["result_show_s"]), 2.0, "right: 2 s")
 	assert_eq(float(Settings.DEFAULTS["wrong_show_s"]), 5.0, "wrong: 5 s, time to see the answer")
+
+
+func test_result_stays_while_keys_are_held_then_moves_on_after_release() -> void:
+	var s := _session("C", ["Am", "F"])
+	s.engine.pool = ChordPool.from_preset("Major & minor")
+	var first := s.prompt
+	var keys := {48: 90, 52: 90, 55: 90}
+	Midi.held = keys.duplicate()
+	s._judge_played_choice([48, 52, 55])      # right answer, keys still down
+	assert_eq(s.state, PracticeSession.State.ADVANCING)
+	# Held longer than any timed pause: still showing the result.
+	await wait_seconds(maxf(float(Settings.get_value("result_show_s")), float(Settings.get_value("wrong_show_s"))) + 0.3)
+	assert_eq(s.prompt, first, "result stays up while keys are held")
+	assert_eq(s.state, PracticeSession.State.ADVANCING)
+	Midi.held = {}
+	var pause := float(Settings.get_value("release_pause_s"))
+	await wait_seconds(maxf(pause - 0.2, 0.0))
+	assert_eq(s.prompt, first, "waits the pause after release")
+	await wait_seconds(0.4)
+	assert_ne(s.prompt, first, "next chord after the pause")
+	Midi.held = {}
